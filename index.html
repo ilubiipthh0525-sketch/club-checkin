@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>社團活動報名與簽到表</title>
+<meta name="claude:search" content="校園社團活動用的報名與簽到網頁。幹部輸入姓名、學號、系級、Email 完成報名，報到台可在名單上一鍵簽到，並即時看到總人數與已簽到人數，最後可匯出含簽到時間的 CSV。介面為簡潔的卡片式儀表板，類似活動報到系統或簽到表。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2433;--mute:#667085;--line:#e4e2db;--brand:#0f766e;--brand-ink:#fff;--ok:#15803d;--okbg:#e3f4e8;--warn:#b42318;--warnbg:#fde8e6;--accent:#f4efe3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--card:#1d222b;--ink:#eceff4;--mute:#9aa3b2;--line:#2e3542;--brand:#2dd4bf;--brand-ink:#06201d;--ok:#4ade80;--okbg:#17301f;--warn:#fda29b;--warnbg:#3a1a17;--accent:#232a35}}
+:root[data-theme="dark"]{--bg:#14171c;--card:#1d222b;--ink:#eceff4;--mute:#9aa3b2;--line:#2e3542;--brand:#2dd4bf;--brand-ink:#06201d;--ok:#4ade80;--okbg:#17301f;--warn:#fda29b;--warnbg:#3a1a17;--accent:#232a35}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 2px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:.92rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:1.9rem;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:.82rem}
+.stat.ok b{color:var(--ok)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h2{font-size:1.05rem;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+label{display:block;font-size:.82rem;color:var(--mute);margin-bottom:3px}
+input[type=text],input[type=email],input[type=search]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus{outline:2px solid var(--brand);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+button.pri{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
+button:hover{filter:brightness(.96)}
+.msg{min-height:1.4em;margin-top:8px;font-size:.88rem}
+.msg.err{color:var(--warn)}.msg.good{color:var(--ok)}
+.quick{background:var(--accent)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tools input[type=search]{flex:1;min-width:160px}
+.seg button{border-radius:0;margin-left:-1px}
+.seg button:first-child{border-radius:8px 0 0 8px;margin:0}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);font-size:.92rem;vertical-align:middle}
+th{color:var(--mute);font-weight:600;font-size:.8rem}
+td.num,th.num{width:40px;color:var(--mute)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.78rem;background:var(--warnbg);color:var(--warn)}
+.pill.in{background:var(--okbg);color:var(--ok)}
+.sm{padding:5px 10px;font-size:.84rem}
+.del{color:var(--warn)}
+.empty{text-align:center;color:var(--mute);padding:28px 0}
+.note{color:var(--mute);font-size:.8rem;margin-top:10px}
+#fallback{display:none;margin-top:10px}
+#fallback textarea{width:100%;height:140px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:.8rem/1.4 ui-monospace,monospace}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr 1fr}}
+@media (max-width:420px){.grid{grid-template-columns:1fr}}
+@media print{.noprint{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>社團活動報名與簽到表</h1>
+  <p class="sub">報名、核對名單、現場簽到一頁完成，數字即時更新。</p>
+
+  <div class="stats" aria-live="polite">
+    <div class="stat"><b id="sTotal">0</b><span>總報名人數</span></div>
+    <div class="stat ok"><b id="sIn">0</b><span>已簽到</span></div>
+    <div class="stat"><b id="sOut">0</b><span>未簽到</span></div>
+    <div class="stat"><b id="sRate">0%</b><span>簽到率</span></div>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+
+  <section class="card noprint">
+    <h2>1. 報名</h2>
+    <div class="grid">
+      <div><label for="fName">姓名</label><input id="fName" type="text" autocomplete="off" maxlength="30"></div>
+      <div><label for="fId">學號</label><input id="fId" type="text" autocomplete="off" maxlength="20" placeholder="例：B11901001"></div>
+      <div><label for="fDept">系級</label><input id="fDept" type="text" autocomplete="off" maxlength="30" placeholder="例：資工二"></div>
+      <div><label for="fMail">Email</label><input id="fMail" type="email" autocomplete="off" maxlength="80"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="pri" id="btnAdd">新增報名</button><button id="btnClear">清空欄位</button></div>
+    <div class="msg" id="addMsg" role="status"></div>
+  </section>
+
+  <section class="card quick noprint">
+    <h2>報到台快速簽到</h2>
+    <div class="row"><input id="qId" type="text" autocomplete="off" placeholder="輸入學號後按 Enter" style="flex:1;min-width:180px"><button class="pri" id="btnQuick">簽到</button></div>
+    <div class="msg" id="qMsg" role="status"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. 名單列表</h2>
+    <div class="tools noprint">
+      <input id="search" type="search" placeholder="搜尋姓名、學號、系級、Email">
+      <div class="seg" id="seg">
+        <button data-f="all" class="on">全部</button><button data-f="in">已簽到</button><button data-f="out">未簽到</button>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th class="num">#</th><th>姓名</th><th>學號</th><th>系級</th><th>Email</th><th>狀態／簽到時間</th><th class="noprint">操作</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="note">資料儲存在這台裝置的瀏覽器內。若有多個報到台，請各自匯出 CSV 後再合併。</div>
+  </section>
+
+  <section class="card noprint">
+    <h2>3. 匯出 CSV</h2>
+    <div class="row">
+      <button class="pri" id="btnCsv">下載 CSV</button>
+      <button id="btnWipe">清除全部資料</button>
+      <span id="wipeBox" style="display:none"><span style="color:var(--warn)">確定要刪除全部名單？</span> <button class="sm del" id="wipeYes">確定刪除</button> <button class="sm" id="wipeNo">取消</button></span>
+    </div>
+    <div class="msg" id="csvMsg" role="status"></div>
+    <div id="fallback"><label for="csvText">此環境無法直接下載，請複製下方內容貼到試算表或存成 .csv：</label><textarea id="csvText" readonly></textarea></div>
+  </section>
+</div>
+
+<script>
+(function(){
+var KEY='club-checkin-v1', rows=[], filter='all', pending=null;
+try{rows=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(rows))rows=[]}catch(e){rows=[]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(rows))}catch(e){}}
+var $=function(i){return document.getElementById(i)};
+function fmt(t){var d=new Date(t),p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
+function norm(s){return String(s).trim().toUpperCase()}
+function say(id,t,cls){var e=$(id);e.textContent=t;e.className='msg '+(cls||'')}
+function stats(){
+  var n=rows.length,k=rows.filter(function(r){return r.at}).length;
+  $('sTotal').textContent=n;$('sIn').textContent=k;$('sOut').textContent=n-k;
+  var p=n?Math.round(k/n*100):0;$('sRate').textContent=p+'%';$('bar').style.width=p+'%';
+}
+function cell(tr,txt){var td=document.createElement('td');td.textContent=txt;tr.appendChild(td);return td}
+function render(){
+  stats();
+  var q=$('search').value.trim().toLowerCase(),tb=$('tbody');tb.textContent='';
+  var list=rows.map(function(r,i){return {r:r,i:i}}).filter(function(o){
+    var r=o.r;
+    if(filter==='in'&&!r.at)return false;
+    if(filter==='out'&&r.at)return false;
+    return !q||[r.name,r.sid,r.dept,r.mail].join(' ').toLowerCase().indexOf(q)>-1;
+  });
+  if(!list.length){
+    var tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.className='empty';
+    td.textContent=rows.length?'沒有符合條件的人':'尚無報名資料，請先在上方新增。';tr.appendChild(td);tb.appendChild(tr);return;
+  }
+  list.forEach(function(o){
+    var r=o.r,tr=document.createElement('tr');
+    cell(tr,o.i+1).className='num';cell(tr,r.name);cell(tr,r.sid);cell(tr,r.dept);cell(tr,r.mail);
+    var st=cell(tr,''),pill=document.createElement('span');
+    pill.className='pill'+(r.at?' in':'');pill.textContent=r.at?'已簽到':'未簽到';st.appendChild(pill);
+    if(r.at){var t=document.createElement('div');t.style.cssText='font-size:.78rem;color:var(--mute);margin-top:2px';t.textContent=fmt(r.at);st.appendChild(t)}
+    var op=document.createElement('td');op.className='noprint';
+    var b=document.createElement('button');b.className='sm'+(r.at?'':' pri');b.textContent=r.at?'取消簽到':'簽到';
+    b.onclick=function(){toggle(r.sid)};op.appendChild(b);
+    var d=document.createElement('button');d.className='sm del';d.style.marginLeft='6px';
+    if(pending===r.sid){
+      d.textContent='確定刪除？';d.onclick=function(){rows=rows.filter(function(x){return x.sid!==r.sid});pending=null;save();render()};
+    }else{
+      d.textContent='刪除';d.onclick=function(){pending=r.sid;render();setTimeout(function(){if(pending===r.sid){pending=null;render()}},4000)};
+    }
+    op.appendChild(d);tr.appendChild(op);tb.appendChild(tr);
+  });
+}
+function toggle(sid){
+  rows.forEach(function(r){if(r.sid===sid)r.at=r.at?null:Date.now()});save();render();
+}
+function add(){
+  var name=$('fName').value.trim(),sid=norm($('fId').value),dept=$('fDept').value.trim(),mail=$('fMail').value.trim();
+  if(!name||!sid||!dept||!mail)return say('addMsg','請完整填寫姓名、學號、系級與 Email。','err');
+  if(!/^[A-Za-z0-9]+$/.test($('fId').value))return say('addMsg','學號只能包含英文字母與數字，不可有逗號、空白或特殊符號。','err');
+  if(!/^[A-Za-z0-9]+$/.test(sid))return say('addMsg','學號只能包含英文字母與數字，不可有逗號、空白或特殊符號。','err');
+  if(!/[A-Za-z\u4e00-\u9fff]/.test(name)||!(/^[A-Za-z ,]+$/.test(name)||/^[\u4e00-\u9fffA-Za-z ]+$/.test(name)))return say('addMsg','姓名不可包含標點符號或特殊符號（僅英文姓名可使用逗號）。','err');
+  if(!/^[\u4e00-\u9fffA-Za-z]{2,}(?:碩|博)?[一二三四五六1-6](?:年級|年)?[甲乙丙]?$/.test(dept))return say('addMsg','系級請輸入完整系名加年級，例如「經濟一」、「資工二」。','err');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail))return say('addMsg','Email 格式看起來不正確。','err');
+  if(rows.some(function(r){return r.sid===sid}))return say('addMsg','學號 '+sid+' 已經報名過了。','err');
+  rows.push({name:name,sid:sid,dept:dept,mail:mail,reg:Date.now(),at:null});save();
+  clearForm();say('addMsg',name+' 報名成功。','good');render();$('fName').focus();
+}
+function clearForm(){['fName','fId','fDept','fMail'].forEach(function(i){$(i).value=''})}
+function quick(){
+  var sid=norm($('qId').value);if(!sid)return;
+  var r=rows.filter(function(x){return x.sid===sid})[0];
+  if(!r)say('qMsg','找不到學號 '+sid+'，請確認或先報名。','err');
+  else if(r.at)say('qMsg',r.name+' 已在 '+fmt(r.at)+' 簽到過了。','err');
+  else{r.at=Date.now();save();render();say('qMsg','✓ '+r.name+' 簽到成功（'+fmt(r.at)+'）','good')}
+  $('qId').value='';$('qId').focus();
+}
+function cs(v){v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
+function ct(v){return v?'"=""'+v+'"""':'""'}
+function buildCsv(){
+  var out=[['姓名','學號','系級','Email','報名時間','簽到狀態','簽到時間'].map(cs).join(',')];
+  rows.forEach(function(r){out.push([cs(r.name),cs(r.sid),cs(r.dept),cs(r.mail),ct(fmt(r.reg)),cs(r.at?'已簽到':'未簽到'),ct(r.at?fmt(r.at):'')].join(','))});
+  return out.join('\r\n');
+}
+function csvName(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return '簽到名單_'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+'.csv'}
+function exportCsv(){
+  if(!rows.length)return say('csvMsg','目前沒有資料可以匯出。','err');
+  var csv=buildCsv();$('fallback').style.display='none';
+  try{
+    var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u;a.download=csvName();document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(u)},1000);
+    say('csvMsg','已開始下載（'+rows.length+' 筆）。','good');
+  }catch(e){$('csvText').value=csv;$('fallback').style.display='block';say('csvMsg','無法直接下載，請改用下方文字複製。','err')}
+}
+$('btnAdd').onclick=add;
+$('btnClear').onclick=function(){clearForm();say('addMsg','')};
+['fName','fId','fDept','fMail'].forEach(function(i){$(i).addEventListener('keydown',function(e){if(e.key==='Enter')add()})});
+$('fId').addEventListener('input',function(){var v=this.value,m=$('addMsg');if(v&&!/^[A-Za-z0-9]+$/.test(v))say('addMsg','學號只能包含英文字母與數字，不可有逗號、空白或特殊符號。','err');else if(m.textContent.indexOf('學號只能')===0)say('addMsg','')});
+$('btnQuick').onclick=quick;
+$('qId').addEventListener('keydown',function(e){if(e.key==='Enter')quick()});
+$('search').addEventListener('input',render);
+$('seg').addEventListener('click',function(e){
+  var f=e.target.getAttribute&&e.target.getAttribute('data-f');if(!f)return;
+  filter=f;Array.prototype.forEach.call($('seg').children,function(b){b.classList.toggle('on',b===e.target)});render();
+});
+$('btnCsv').onclick=exportCsv;
+$('btnWipe').onclick=function(){$('wipeBox').style.display='inline'};
+$('wipeNo').onclick=function(){$('wipeBox').style.display='none'};
+$('wipeYes').onclick=function(){rows=[];save();$('wipeBox').style.display='none';say('csvMsg','已清除全部資料。','');render()};
+render();
+})();
+</script>
+</body>
+</html>
